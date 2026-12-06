@@ -1,0 +1,13 @@
+# 取得した元データ・作ったカタログ
+data/
+
+# 国土地理院の配布物（kunijiban/README.md の手順で入手する）
+kunijiban/params/TKY2JGD.par
+
+# Rust
+target/
+
+# Python
+__pycache__/
+
+.DS_Store

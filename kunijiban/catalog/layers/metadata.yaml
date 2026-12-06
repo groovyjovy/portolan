@@ -1,0 +1,5 @@
+title: "地層区分"
+description: >-
+  ボーリングごとの地層区分（約163万層）。土質名の原文に加えて、表記揺れを解決した
+  9桁の岩石・土コード（soil_code）と粗い分類（soil_category）を持つ。
+  位置は持たないので、boreholes コレクションと borehole_id で結合して使う。

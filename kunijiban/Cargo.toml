@@ -1,0 +1,17 @@
+[package]
+name = "borehole-db-maker"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+arrow-array = "57.2.0"
+arrow-schema = "57.2.0"
+parquet = "57.2.0"
+
+nusamai-geological = { git = "ssh://git@github.com/groovyjovy/borehole_map.git", rev = "b45bdb849a7efc1ebf9d184617525b00edf5dcf6" }
+clap = { version = "4.0", features = ["derive"] }
+rayon = "1.8"
+csv = "1.4.0"
+
+[dev-dependencies]
+tempfile = "3.0"

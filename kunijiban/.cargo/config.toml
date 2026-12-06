@@ -1,0 +1,3 @@
+[net]
+# nusamai-geological は private リポジトリなので git CLI（SSH鍵）で取得する
+git-fetch-with-cli = true

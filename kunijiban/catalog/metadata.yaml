@@ -1,0 +1,38 @@
+# KuniJiban カタログ全体のメタデータ（コレクションはこれを継承する）
+
+title: "KuniJiban ボーリング柱状図"
+description: >-
+  国土地盤情報検索サイト KuniJiban のボーリング柱状図（BED XML、約20.2万本）を、
+  地点（GeoParquet）と、地層・標準貫入試験・孔内水位・色調・観察記事・相対密度稠度・試料採取（Parquet）の8つの表に変換したもの。
+  表どうしは borehole_id で結合する。
+
+license: "other"
+license_url: "https://www.kunijiban.pwri.go.jp/jp/terms.html"
+
+providers:
+  - name: "国土交通省・国立研究開発法人土木研究所・国立研究開発法人港湾空港技術研究所（国土地盤情報検索サイト KuniJiban）"
+    roles: ["producer", "licensor"]
+    url: "https://www.kunijiban.pwri.go.jp/"
+  - name: "groovyjovy"
+    roles: ["processor", "host"]
+    url: "https://github.com/groovyjovy/portolan"
+
+# 問い合わせは https://github.com/groovyjovy/portolan/issues でも受け付ける
+contact:
+  name: "groovyjovy"
+  email: "muromisann6633@gmail.com"
+
+attribution: "出典：国土地盤情報検索サイト「KuniJiban」（https://www.kunijiban.pwri.go.jp/）の地盤情報を加工して作成"
+keywords: ["borehole", "boring", "geotechnical", "SPT", "N-value", "groundwater", "Japan", "ボーリング柱状図", "地盤情報", "N値", "KuniJiban"]
+
+source_url: "https://www.kunijiban.pwri.go.jp/"
+processing_notes: >-
+  BED XML（Ver 1.10〜4.00）を https://github.com/groovyjovy/portolan の kunijiban で変換。
+  座標は旧日本測地系の点のみ TKY2JGD で JGD2000 に変換し、地震による地殻変動の補正（PatchJGD）はかけていない。
+  土質名は表記揺れを9桁の岩石・土コードに解決した soil_code を付与（原文の soil_name も保持）。
+  調査目的・調査対象・相対密度・相対稠度・試料採取方法のコードは、BED の版ごとのコード表でラベルに直した（コードの原文も保持）。
+  技術者の氏名・資格の登録番号・電話番号は含めていない。
+known_issues: >-
+  孔口標高が欠けている等で XML を解釈できなかった約800本は含まれない。
+  標高は通常 T.P. だが、河川・港湾の工事などでは現地の基準面の場合がある。
+  KuniJiban は原本との照合をしておらず、位置や値が誤っている場合がある。

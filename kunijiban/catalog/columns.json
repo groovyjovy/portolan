@@ -1,0 +1,95 @@
+{
+  "boreholes": {
+    "borehole_id": "ボーリングID。KuniJiban の今の ID（9桁の数字の文字列）で、他のコレクションとの結合キー。元の XML は https://www.kunijiban.pwri.go.jp/viewer/refer/?data=boring&type=xml&id=<borehole_id> で取れる",
+    "kunijiban_code": "KuniJiban の管理用の番号（検索 API の code）。「登録の単位-通し番号」の形で、B4KJ＋年は一括取り込み、NGIC＋年は調査ごとの登録とみられる。2026年の ID の振り直しでも変わっていない。KuniJiban のビューアの検索で引ける",
+    "kunijiban_source_code": "KuniJiban の検索 API の source_code（元のデータベースでの番号とみられる。頭の2文字は整備局を表すとみられる：QS 九州、CG 中国、KK 近畿、KT 関東、TH 東北、CB 中部、HK 北海道、HR 北陸、SK 四国、PORT 港湾）。空のものや、複数のレコードで同じ値のものがある",
+    "bed_version": "元データの BED XML のバージョン（1.10 / 2.00 / 2.01 / 2.10 / 3.00 / 4.00）",
+    "borehole_name": "ボーリング名（原文）",
+    "survey_name": "調査名（原文）",
+    "project_name": "事業・工事名（原文）",
+    "organization": "発注機関名（原文）",
+    "survey_company": "調査会社名（原文）",
+    "survey_purpose_code": "調査目的コード（XML の値。1桁のものは2桁にゼロ埋め）",
+    "survey_purpose": "調査目的（道路・河川・港湾など）。BED の版ごとのコード表で直したもの。表にないコードは NULL",
+    "survey_target_code": "調査対象コード（XML の値。1桁のものは2桁にゼロ埋め）",
+    "survey_target": "調査対象（構造物基礎・橋梁・高架・盛土など）。BED の版ごとのコード表で直したもの。表にないコードは NULL",
+    "survey_address": "調査位置の住所（原文）。主に BED Ver 4.00 のものだけにある",
+    "survey_start_date": "調査期間の開始日。年月日がそろって読めるものだけ（1950年〜変換日。それより前は和暦の取り違えとみられるので NULL）",
+    "survey_end_date": "調査期間の終了日。年月日がそろって読めるものだけ（1950年〜変換日。それより前は和暦の取り違えとみられるので NULL）",
+    "survey_start_month": "調査期間の開始月（YYYY-MM の文字列）。日が書かれていない「1990-08」「1971-11-00」なども含む。1950年より前は NULL",
+    "survey_end_month": "調査期間の終了月（YYYY-MM の文字列）。日が書かれていない「1990-08」「1971-11-00」なども含む。1950年より前は NULL",
+    "survey_year": "調査の年（西暦）。終了日の原文の先頭4桁、なければ開始日から。日が欠けた「1990-08」なども含む。1950年より前は NULL",
+    "survey_start_date_raw": "調査期間の開始日（原文。Ver 1.10 は年・月・日を「-」でつないだもの）",
+    "survey_end_date_raw": "調査期間の終了日（原文。Ver 1.10 は年・月・日を「-」でつないだもの）",
+    "lon": "経度（度）。旧日本測地系の点のみ TKY2JGD で変換。地震による地殻変動の補正はなし",
+    "lat": "緯度（度）。旧日本測地系の点のみ TKY2JGD で変換。地震による地殻変動の補正はなし",
+    "mesh3_code": "3次メッシュ（基準地域メッシュ、約1km四方、JIS X 0410）の8桁コード。lon/lat から計算。1次メッシュは先頭4桁、2次メッシュは先頭6桁。e-Stat のメッシュ統計の KEY_CODE と同じ形式",
+    "source_lon": "XML に記載された経度（度、測地系の変換前）",
+    "source_lat": "XML に記載された緯度（度、測地系の変換前）",
+    "source_datum_code": "XML に記載された測地系コード（原文）",
+    "source_datum": "XML の測地系: tokyo / jgd2000 / jgd2011 / unknown",
+    "ground_level_m": "孔口標高（m）。通常は T.P. 基準。不明値（9999.99, -999）は NULL",
+    "total_depth_m": "総掘進長（m）",
+    "boring_angle_deg": "ボーリングの角度（度）。鉛直下向きが 0",
+    "boring_azimuth_deg": "ボーリングの方位（度）。真北が 0 で時計回り",
+    "geometry": "ボーリング地点（Point、EPSG:6668）",
+    "geometry_bbox": "geometry の外接矩形（GeoParquet 1.1 の bbox covering 列）。範囲での絞り込みに使う"
+  },
+  "layers": {
+    "borehole_id": "ボーリングID。boreholes.borehole_id と結合する",
+    "layer_no": "孔口から数えた層の番号（1始まり）",
+    "depth_top_m": "層上面の深度（m、孔口から）",
+    "depth_bottom_m": "層下面の深度（m、孔口から）",
+    "soil_name": "土質名（XML の原文。自由記述で表記揺れが多い）",
+    "symbol": "柱状図記号（XML の原文。自由記述のため統一キーには使えない）",
+    "soil_code": "9桁の岩石・土コード（JIS A 0205/0206 系）。土質名から自動で解決。999999999 は解決できなかったもの",
+    "soil_category": "soil_code の粗い区分（砂質土・粘性土・礫質土・人工地盤・堆積岩 など）"
+  },
+  "spt": {
+    "borehole_id": "ボーリングID。boreholes.borehole_id と結合する",
+    "depth_m": "試験の開始深度（m、孔口から）",
+    "blow_count": "合計打撃回数（いわゆるN値）。50回打ち切りが多い",
+    "penetration_mm": "合計貫入量（mm）。Ver 3.00 以前の cm 記録を mm に換算済み",
+    "n_value_converted": "換算N値 = blow_count × 300 / penetration_mm（300mm以上または記録なしは blow_count）"
+  },
+  "water_levels": {
+    "borehole_id": "ボーリングID。boreholes.borehole_id と結合する",
+    "depth_m": "孔内水位（m、孔口からの深さ）",
+    "measurement_date": "測定日。解釈できたものだけ（不完全・範囲外は NULL）",
+    "measurement_date_raw": "測定日（XML の原文）",
+    "drilling_status_code": "削孔状況コード（XML の原文）",
+    "drilling_status": "掘削（削孔）状況（作業開始時 / 作業中 / 作業終了時 / 掘削完了後 / その他(不明含む)）。XML に文言があればその原文、なければコードから埋めたもの",
+    "remarks": "水位種別などの備考（XML の原文。例: 清水位・被圧）"
+  },
+  "colors": {
+    "borehole_id": "ボーリングID（boreholes.borehole_id と結合）",
+    "depth_top_m": "区間の上端の深さ（m、孔口から）。1つ前の区間の下端（最初は 0）",
+    "depth_bottom_m": "区間の下端の深さ（m、孔口から）",
+    "color": "色調名（原文。例: 暗灰、褐灰）"
+  },
+  "descriptions": {
+    "borehole_id": "ボーリングID（boreholes.borehole_id と結合）",
+    "depth_top_m": "区間の上端の深さ（m、孔口から）",
+    "depth_bottom_m": "区間の下端の深さ（m、孔口から）",
+    "description": "観察記事（技術者の自由記述、原文）"
+  },
+  "density_consistency": {
+    "borehole_id": "ボーリングID（boreholes.borehole_id と結合）",
+    "depth_top_m": "区間の上端の深さ（m、孔口から）。1つ前の区間の下端（最初は 0）",
+    "depth_bottom_m": "区間の下端の深さ（m、孔口から）",
+    "relative_density_code": "相対密度コード（XML の値。値が10未満は Ver 3.00 以前の区分（まれに 01 のようにゼロ埋め）、10以上は 4.00。0 / 00 は空白）",
+    "relative_density": "相対密度（非常に緩い / 緩い / 中ぐらい / 密な / 非常に密な、またはその他のときに書かれた状態）",
+    "relative_consistency_code": "相対稠度コード（XML の値。値が10未満は Ver 3.00 以前の区分（まれに 01 のようにゼロ埋め）、10以上は 4.00 の区分で、両者は段階が異なる。0 / 00 は空白）",
+    "relative_consistency": "相対稠度（旧: 軟らかい / 中位 / 硬い / 非常に硬い / 固結した、4.00: 非常に軟らかい / 軟らかい / 締まった / 硬い / 非常に硬い、またはその他のときに書かれた状態）"
+  },
+  "samples": {
+    "borehole_id": "ボーリングID（boreholes.borehole_id と結合）",
+    "sample_no": "試料番号（原文。例: P-1、T-2）",
+    "depth_top_m": "採取区間の上端の深さ（m、孔口から）",
+    "depth_bottom_m": "採取区間の下端の深さ（m、孔口から）",
+    "method_code": "試料採取方法コード（XML の値）",
+    "method": "試料採取方法（標準貫入試験、固定ピストン式シンウォールサンプラーなど）。表にないコードは NULL",
+    "method_text": "試料採取方法の原文（「その他」のときなどに書かれたもの）",
+    "tests": "この試料で行った室内試験の名前のリスト（原文）"
+  }
+}
