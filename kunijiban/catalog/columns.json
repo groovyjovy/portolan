@@ -33,7 +33,7 @@
     "boring_angle_deg": "ボーリングの角度（度）。鉛直下向きが 0",
     "boring_azimuth_deg": "ボーリングの方位（度）。真北が 0 で時計回り",
     "geometry": "ボーリング地点（Point、EPSG:6668）",
-    "geometry_bbox": "geometry の外接矩形（GeoParquet 1.1 の bbox covering 列）。範囲での絞り込みに使う"
+    "geometry_bbox": "geometry の外接矩形（GeoParquet の bbox covering 列。点を必ず含むように float で外側へ丸めてある）。範囲での絞り込みに使う"
   },
   "layers": {
     "borehole_id": "ボーリングID。boreholes.borehole_id と結合する",

@@ -18,7 +18,7 @@ AI や DuckDB から扱いやすい [Portolan](https://github.com/portolan-sdi/p
 ```
 data/kunijiban/catalog/
 ├── catalog.json, AGENTS.md, README.md
-├── boreholes/            GeoParquet 1.1  地点と調査の情報（約20.3万本）
+├── boreholes/            GeoParquet 2.0  地点と調査の情報（約20.3万本）
 ├── layers/               Parquet         地層区分（約164万層）
 ├── spt/                  Parquet         標準貫入試験・N値（約285万回）
 ├── water_levels/         Parquet         孔内水位（約46万回）
@@ -47,14 +47,14 @@ BED XML（ver_*/）
     │
     ├─ borehole-db-maker（Rust）     → data/kunijiban/staging/*.parquet   9つの表（地点・調査情報・地層・N値・水位・色調・観察記事・相対密度稠度・試料採取）
     ├─ build.sql（DuckDB）           → 不明値の NULL 化、日付の解釈、メッシュコード、Hilbert 順の並べ替え
-    ├─ ogr2ogr（GDAL）               → boreholes を GeoParquet 1.1（bbox 列・3万行/row group）に
+    ├─ DuckDB                        → boreholes を GeoParquet 2.0（GEOMETRY 型・bbox 列・3万行/row group）に
     └─ portolan-cli 0.8.0            → STAC メタデータ・README・サムネイルの生成と検証
          + catalog/（手書き）          AGENTS.md・metadata.yaml・列の説明・README の追記
 ```
 
 ## 実行方法
 
-GDAL・DuckDB・uv・Rust・PROJ が必要。PROJ は、XML のパーサ（boring-parser）が座標変換のために proj クレート経由でシステムの libproj を使う
+DuckDB・uv・Rust・PROJ が必要。PROJ は、XML のパーサ（boring-parser）が座標変換のために proj クレート経由でシステムの libproj を使う
 （macOS なら `brew install proj`。`pkg-config --modversion proj` で確かめられる）。
 
 旧日本測地系の変換パラメータ `params/TKY2JGD.par` はリポジトリに入れていない。

@@ -45,10 +45,25 @@ cargo run --release --quiet --manifest-path "$HERE/Cargo.toml" --bin borehole-db
 echo "== 2. 表を整える（DuckDB）"
 duckdb -c ".read $HERE/build.sql"
 
-echo "== 3. 地点を GeoParquet 1.1 にする（GDAL）"
-ogr2ogr -f Parquet "$CATALOG/boreholes/boreholes.parquet" "$OUT/build/boreholes_sorted.parquet" \
-  -nln boreholes -lco COMPRESSION=ZSTD -lco ROW_GROUP_SIZE=30000 \
-  -lco WRITE_COVERING_BBOX=YES -lco GEOMETRY_ENCODING=WKB
+echo "== 3. 地点を GeoParquet 2.0 にする（DuckDB）"
+# ジオメトリは Parquet の GEOMETRY 型（row group ごとの位置の統計つき）、CRS は EPSG:6668。
+# DuckDB は geo メタデータに bbox 列の covering を書かないので、一度書いた geo メタデータに
+# covering を足し、GEOPARQUET_VERSION 'NONE' で書き直すときに KV_METADATA として渡す
+# bbox は float で持つ。そのまま丸めると点が外接矩形の外に出ることがあるので、外側へ丸める
+float_round="LOAD spatial;
+  CREATE MACRO float_down(v) AS CASE WHEN v::FLOAT > v THEN nextafter(v::FLOAT, '-inf'::FLOAT) ELSE v::FLOAT END;
+  CREATE MACRO float_up(v) AS CASE WHEN v::FLOAT < v THEN nextafter(v::FLOAT, 'inf'::FLOAT) ELSE v::FLOAT END;"
+with_bbox="SELECT * EXCLUDE (geometry), geometry,
+  {'xmin': float_down(ST_XMin(geometry)), 'ymin': float_down(ST_YMin(geometry)),
+   'xmax': float_up(ST_XMax(geometry)), 'ymax': float_up(ST_YMax(geometry))} AS geometry_bbox
+  FROM '$OUT/build/boreholes_sorted.parquet'"
+duckdb -c "$float_round COPY ($with_bbox) TO '$OUT/build/boreholes_v2.parquet' (FORMAT parquet, GEOPARQUET_VERSION 'V2');"
+geo=$(duckdb -noheader -list -c "SELECT decode(value) FROM parquet_kv_metadata('$OUT/build/boreholes_v2.parquet') WHERE decode(key) = 'geo'" \
+  | jq -c '.columns.geometry.covering = {bbox: {xmin: ["geometry_bbox", "xmin"], ymin: ["geometry_bbox", "ymin"],
+                                               xmax: ["geometry_bbox", "xmax"], ymax: ["geometry_bbox", "ymax"]}}')
+sq="'"
+duckdb -c "$float_round COPY ($with_bbox) TO '$CATALOG/boreholes/boreholes.parquet'
+  (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 30000, GEOPARQUET_VERSION 'NONE', KV_METADATA {geo: '${geo//$sq/$sq$sq}'});"
 
 echo "== 4. Portolan カタログ"
 portolan init "$CATALOG" --auto --id kunijiban --title "KuniJiban ボーリング柱状図" \

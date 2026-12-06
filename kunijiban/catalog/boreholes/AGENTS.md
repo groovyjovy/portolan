@@ -6,7 +6,7 @@
 
 1行 = ボーリング1本。`borehole_id` が主キーで、`layers` / `spt` / `water_levels` の外部キーになる。
 
-- 形式: GeoParquet 1.1、Point、CRS は EPSG:6668（JGD2011）、zstd 圧縮
+- 形式: GeoParquet 2.0（ジオメトリは Parquet の GEOMETRY 型、bbox の covering 列つき）、Point、CRS は EPSG:6668（JGD2011）、zstd 圧縮
 - 行は Hilbert 曲線の順に並び、row group（3万行）ごとに `geometry_bbox` の min/max 統計がある
 - `geometry_bbox.xmin/ymin`（点なので xmax/ymax と同じ値）で範囲を指定すると、該当する row group だけを読む
 

@@ -2,7 +2,7 @@
 -- 実行: duckdb -c ".read kunijiban/build.sql"（リポジトリのルートから）
 --
 -- 出力:
---   data/kunijiban/build/boreholes_sorted.parquet  地点（Hilbert順。build.sh で GDAL が GeoParquet 1.1 に仕上げる）
+--   data/kunijiban/build/boreholes_sorted.parquet  地点（Hilbert順。build.sh で DuckDB が GeoParquet 2.0 に仕上げる）
 --   data/kunijiban/catalog/layers/layers.parquet
 --   data/kunijiban/catalog/spt/spt.parquet
 --   data/kunijiban/catalog/water_levels/water_levels.parquet
