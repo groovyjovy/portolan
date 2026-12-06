@@ -61,13 +61,8 @@ STATE_FILE="$ROOT/data/$NAME/build/source_state.json"
 if [[ -f "$STATE_FILE" ]]; then
   echo "== freshness.json"
   tmp=$(mktemp -d)
-  python3 - "$STATE_FILE" "$NAME" > "$tmp/freshness.json" <<'PY'
-import json, sys
-source, name = json.load(open(sys.argv[1])), sys.argv[2]
-state = {k: v for k, v in source.items() if k in ("max_id", "total")}
-print(json.dumps({"dataset": name, "built": state, "latest": state,
-                  "checked_at": source.get("listed_at"), "changed": False}, ensure_ascii=False, indent=2))
-PY
+  jq --arg name "$NAME" '{dataset: $name, built: {max_id, total}, latest: {max_id, total},
+    checked_at: .listed_at, changed: false}' "$STATE_FILE" > "$tmp/freshness.json"
   cat "$tmp/freshness.json"
   wrangler r2 object put "$R2_BUCKET/$NAME/freshness.json" --file "$tmp/freshness.json" --remote \
     --content-type "application/json" --cache-control "public, max-age=300" > /dev/null

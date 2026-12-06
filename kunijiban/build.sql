@@ -1,4 +1,4 @@
--- borehole-db-maker と extract_bed.py の出力（staging/）を、公開用の表に整える。
+-- borehole-db-maker の出力（staging/*.parquet）を、公開用の表に整える。
 -- 実行: duckdb -c ".read kunijiban/build.sql"（リポジトリのルートから）
 --
 -- 出力:
@@ -16,7 +16,7 @@ LOAD spatial;
 SET VARIABLE staging = 'data/kunijiban/staging';
 SET VARIABLE catalog = 'data/kunijiban/catalog';
 
--- 調査情報（extract_bed.py）。日付は「年-月-日」として読めて、1950年〜実行日に収まるものだけを日付にする
+-- 調査情報。日付は「年-月-日」として読めて、1950年〜実行日に収まるものだけを日付にする
 -- （1950年より前は、令和を昭和として西暦に直したような和暦の取り違えとみられるものばかりなので外す）
 CREATE TEMP TABLE survey AS
 WITH raw AS (
@@ -28,11 +28,7 @@ WITH raw AS (
         try_strptime(regexp_extract(survey_end_date_raw, '^\d{4}-\d{1,2}'), '%Y-%m')::DATE AS em,
         try_cast(left(survey_start_date_raw, 4) AS INTEGER) AS sy,
         try_cast(left(survey_end_date_raw, 4) AS INTEGER) AS ey
-    FROM read_json(getvariable('staging') || '/survey.jsonl', format = 'newline_delimited', columns = {
-        borehole_id: 'VARCHAR', survey_company: 'VARCHAR',
-        survey_purpose_code: 'VARCHAR', survey_purpose: 'VARCHAR',
-        survey_target_code: 'VARCHAR', survey_target: 'VARCHAR', survey_address: 'VARCHAR',
-        survey_start_date_raw: 'VARCHAR', survey_end_date_raw: 'VARCHAR'})
+    FROM read_parquet(getvariable('staging') || '/survey.parquet')
 )
 SELECT
     borehole_id, survey_company, survey_purpose_code, survey_purpose, survey_target_code, survey_target, survey_address,
@@ -100,8 +96,10 @@ COPY (
         depth_bottom_m,
         nullif(trim(soil_name), '') AS soil_name,
         nullif(trim(symbol), '') AS symbol,
+        -- XML に書かれたコードそのまま（推定はしない）。3.00 / 4.00 は9桁の岩石・土コード、
+        -- 2.00 / 2.01 / 2.10 は別体系の5桁の分類コード
         soil_code,
-        soil_category
+        soil_code_legacy
     FROM read_parquet(getvariable('staging') || '/layers.parquet')
     ORDER BY borehole_id, layer_no
 ) TO 'data/kunijiban/catalog/layers/layers.parquet' (FORMAT parquet, COMPRESSION zstd);
@@ -141,37 +139,30 @@ COPY (
     ORDER BY borehole_id, depth_m
 ) TO 'data/kunijiban/catalog/water_levels/water_levels.parquet' (FORMAT parquet, COMPRESSION zstd);
 
--- 柱状図の記述（extract_bed.py）--------------------------------------------
--- XML を解釈できず boreholes にないボーリングの行は外す（結合先のない行を作らない）
+-- 柱状図の記述 ------------------------------------------------------------
 -- 色調・相対密度稠度の上端は、XML に下端しか書かれていないため1つ前の区間の下端（最初は 0）
 
 COPY (
-    SELECT * FROM read_json(getvariable('staging') || '/colors.jsonl', format = 'newline_delimited', columns = {
-        borehole_id: 'VARCHAR', depth_top_m: 'DOUBLE', depth_bottom_m: 'DOUBLE', color: 'VARCHAR'})
-    WHERE borehole_id IN (SELECT borehole_id FROM boreholes)
+    SELECT borehole_id, depth_top_m, depth_bottom_m, color
+    FROM read_parquet(getvariable('staging') || '/colors.parquet')
     ORDER BY borehole_id, depth_top_m, depth_bottom_m
 ) TO 'data/kunijiban/catalog/colors/colors.parquet' (FORMAT parquet, COMPRESSION zstd);
 
 COPY (
-    SELECT * FROM read_json(getvariable('staging') || '/descriptions.jsonl', format = 'newline_delimited', columns = {
-        borehole_id: 'VARCHAR', depth_top_m: 'DOUBLE', depth_bottom_m: 'DOUBLE', description: 'VARCHAR'})
-    WHERE borehole_id IN (SELECT borehole_id FROM boreholes)
+    SELECT borehole_id, depth_top_m, depth_bottom_m, description
+    FROM read_parquet(getvariable('staging') || '/descriptions.parquet')
     ORDER BY borehole_id, depth_top_m, depth_bottom_m
 ) TO 'data/kunijiban/catalog/descriptions/descriptions.parquet' (FORMAT parquet, COMPRESSION zstd);
 
 COPY (
-    SELECT * FROM read_json(getvariable('staging') || '/density_consistency.jsonl', format = 'newline_delimited', columns = {
-        borehole_id: 'VARCHAR', depth_top_m: 'DOUBLE', depth_bottom_m: 'DOUBLE',
-        relative_density_code: 'VARCHAR', relative_density: 'VARCHAR',
-        relative_consistency_code: 'VARCHAR', relative_consistency: 'VARCHAR'})
-    WHERE borehole_id IN (SELECT borehole_id FROM boreholes)
+    SELECT borehole_id, depth_top_m, depth_bottom_m,
+        relative_density_code, relative_density, relative_consistency_code, relative_consistency
+    FROM read_parquet(getvariable('staging') || '/density_consistency.parquet')
     ORDER BY borehole_id, depth_top_m, depth_bottom_m
 ) TO 'data/kunijiban/catalog/density_consistency/density_consistency.parquet' (FORMAT parquet, COMPRESSION zstd);
 
 COPY (
-    SELECT * FROM read_json(getvariable('staging') || '/samples.jsonl', format = 'newline_delimited', columns = {
-        borehole_id: 'VARCHAR', sample_no: 'VARCHAR', depth_top_m: 'DOUBLE', depth_bottom_m: 'DOUBLE',
-        method_code: 'VARCHAR', method: 'VARCHAR', method_text: 'VARCHAR', tests: 'VARCHAR[]'})
-    WHERE borehole_id IN (SELECT borehole_id FROM boreholes)
+    SELECT borehole_id, sample_no, depth_top_m, depth_bottom_m, method_code, method, method_text, tests
+    FROM read_parquet(getvariable('staging') || '/samples.parquet')
     ORDER BY borehole_id, depth_top_m, depth_bottom_m
 ) TO 'data/kunijiban/catalog/samples/samples.parquet' (FORMAT parquet, COMPRESSION zstd);

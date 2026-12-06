@@ -36,24 +36,21 @@ else
   echo "id,code,source_code" > "$OUT/staging/listing.csv"
 fi
 
-echo "== 1. BED XML → Parquet"
+echo "== 1. BED XML → Parquet（9つの表。boring-parser で読む）"
 inputs=()
 for v in ver_1_10 ver_2_00 ver_2_01 ver_2_10 ver_3_00 ver_4_00; do inputs+=(-i "$XML_DIR/$v"); done
 cargo run --release --quiet --manifest-path "$HERE/Cargo.toml" --bin borehole-db-maker -- "${inputs[@]}" -o "$OUT/staging" -v \
   2> "$OUT/staging/errors.log" | tail -1
 
-echo "== 2. BED XML から残りの項目を取り出す（調査情報・色調・観察記事・相対密度稠度・試料採取）"
-python3 -I "$HERE/extract_bed.py" "$XML_DIR" "$OUT/staging"
-
-echo "== 3. 表を整える（DuckDB）"
+echo "== 2. 表を整える（DuckDB）"
 duckdb -c ".read $HERE/build.sql"
 
-echo "== 4. 地点を GeoParquet 1.1 にする（GDAL）"
+echo "== 3. 地点を GeoParquet 1.1 にする（GDAL）"
 ogr2ogr -f Parquet "$CATALOG/boreholes/boreholes.parquet" "$OUT/build/boreholes_sorted.parquet" \
   -nln boreholes -lco COMPRESSION=ZSTD -lco ROW_GROUP_SIZE=30000 \
   -lco WRITE_COVERING_BBOX=YES -lco GEOMETRY_ENCODING=WKB
 
-echo "== 5. Portolan カタログ"
+echo "== 4. Portolan カタログ"
 portolan init "$CATALOG" --auto --id kunijiban --title "KuniJiban ボーリング柱状図" \
   --description "KuniJiban" --license other --license-url "https://www.kunijiban.pwri.go.jp/jp/terms.html" > /dev/null
 printf 'tabular:\n  enabled: true\n' >> "$CATALOG/.portolan/config.yaml"
@@ -69,9 +66,9 @@ for c in "${COLLECTIONS[@]}"; do
 done
 
 (cd "$CATALOG" && for c in "${COLLECTIONS[@]}"; do portolan add "$c/$c.parquet" > /dev/null; done)
-python3 "$ROOT/common/finalize.py" columns "$CATALOG" "$HERE/catalog/columns.json"
+"$ROOT/common/finalize.sh" columns "$CATALOG" "$HERE/catalog/columns.json"
 (cd "$CATALOG" && portolan readme > /dev/null)
-python3 "$ROOT/common/finalize.py" readme "$CATALOG" "$HERE/catalog" "$BASE_URL"
+"$ROOT/common/finalize.sh" readme "$CATALOG" "$HERE/catalog" "$BASE_URL"
 
-echo "== 6. 検証"
+echo "== 5. 検証"
 (cd "$CATALOG" && portolan check)

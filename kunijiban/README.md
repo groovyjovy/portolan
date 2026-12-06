@@ -1,6 +1,6 @@
 # KuniJiban ボーリング柱状図
 
-国土地盤情報検索サイト「KuniJiban」のボーリング柱状図（BED XML、約20.2万本）を、
+国土地盤情報検索サイト「KuniJiban」のボーリング柱状図（BED XML、約20.3万本）を、
 AI や DuckDB から扱いやすい [Portolan](https://github.com/portolan-sdi/portolan-spec) カタログに変換する。
 
 ## データソース
@@ -18,14 +18,14 @@ AI や DuckDB から扱いやすい [Portolan](https://github.com/portolan-sdi/p
 ```
 data/kunijiban/catalog/
 ├── catalog.json, AGENTS.md, README.md
-├── boreholes/            GeoParquet 1.1  地点と調査の情報（約20.2万本）
-├── layers/               Parquet         地層区分（約163万層）
-├── spt/                  Parquet         標準貫入試験・N値（約284万回）
+├── boreholes/            GeoParquet 1.1  地点と調査の情報（約20.3万本）
+├── layers/               Parquet         地層区分（約164万層）
+├── spt/                  Parquet         標準貫入試験・N値（約285万回）
 ├── water_levels/         Parquet         孔内水位（約46万回）
 ├── colors/               Parquet         色調の区間（約171万）
 ├── descriptions/         Parquet         観察記事の区間（約127万）
 ├── density_consistency/  Parquet         相対密度・相対稠度の区間（約46万）
-└── samples/              Parquet         試料採取（約49万）
+└── samples/              Parquet         試料採取（約50万）
 ```
 
 8つの表は `borehole_id` で結合する。技術者の氏名・資格の登録番号・電話番号は個人の情報なので取り出さない。
@@ -45,8 +45,7 @@ KuniJiban
          │
 BED XML（ver_*/）
     │
-    ├─ borehole-db-maker（Rust）     → data/kunijiban/staging/*.parquet   地点・地層・N値・水位
-    ├─ extract_bed.py               → data/kunijiban/staging/*.jsonl     調査情報・色調・観察記事・相対密度稠度・試料採取
+    ├─ borehole-db-maker（Rust）     → data/kunijiban/staging/*.parquet   9つの表（地点・調査情報・地層・N値・水位・色調・観察記事・相対密度稠度・試料採取）
     ├─ build.sql（DuckDB）           → 不明値の NULL 化、日付の解釈、メッシュコード、Hilbert 順の並べ替え
     ├─ ogr2ogr（GDAL）               → boreholes を GeoParquet 1.1（bbox 列・3万行/row group）に
     └─ portolan-cli 0.8.0            → STAC メタデータ・README・サムネイルの生成と検証
@@ -55,8 +54,8 @@ BED XML（ver_*/）
 
 ## 実行方法
 
-GDAL・DuckDB・uv・Rust が必要。private リポジトリのパーサを SSH で取得するため、GitHub に SSH 鍵が登録されている必要がある（`.cargo/config.toml` で `git-fetch-with-cli` を有効化済み）。
-パーサは [boring-rs](https://github.com/groovyjovy/boring-rs) に置き換える予定で、置き換えるまでは他の人の手元ではビルドできない。
+GDAL・DuckDB・uv・Rust・PROJ が必要。PROJ は、XML のパーサ（boring-parser）が座標変換のために proj クレート経由でシステムの libproj を使う
+（macOS なら `brew install proj`。`pkg-config --modversion proj` で確かめられる）。
 
 旧日本測地系の変換パラメータ `params/TKY2JGD.par` はリポジトリに入れていない。
 [国土地理院の TKY2JGD のページ](https://www.gsi.go.jp/sokuchikijun/tky2jgd_download.html)から入手して `kunijiban/params/` に置く。
@@ -67,7 +66,7 @@ GDAL・DuckDB・uv・Rust が必要。private リポジトリのパーサを SSH
 python3 kunijiban/list_records.py
 # 2. 一覧にあって手元にない XML を取る（1件あたり約1秒）
 python3 kunijiban/fetch_xmls.py ~/playground/cesiumtiles-rs data/kunijiban/listing/<日付>
-# 3. カタログを作る（約4分）。KUNIJIBAN_LISTING を渡すと、その一覧の時点の元データの状態が公開時に freshness.json に入る
+# 3. カタログを作る（約1分。初回は Rust のビルドにさらに1分ほどかかる）。KUNIJIBAN_LISTING を渡すと、その一覧の時点の元データの状態が公開時に freshness.json に入る
 KUNIJIBAN_XML_DIR=~/playground/cesiumtiles-rs \
 KUNIJIBAN_LISTING=data/kunijiban/listing/<日付> \
 BASE_URL=https://portolan.groovyjovy.dev/kunijiban \
@@ -81,27 +80,28 @@ KuniJiban から削除されたものは手元の XML に残ってしまうの�
 
 ## ファイル構成
 
-- `src/main.rs`：BED XML → 4つの Parquet 表
-- `src/bin/export_csv.rs`：BED XML → PostgreSQL COPY 用 CSV（旧ツール）
+- `src/`（borehole-db-maker）：BED XML → 9つの Parquet 表。XML は [boring-parser](https://crates.io/crates/boring-parser)（[boring-rs](https://github.com/groovyjovy/boring-rs)、`Cargo.toml` で 0.5.0 に固定）の版ごとの構造体で読む
+  - `main.rs`：ファイルの読み込み（Shift_JIS）と並列処理、`bed.rs`：版ごとの要素の取り出しと表の行への分解、
+    `labels.rs`：コード表（調査目的・対象、相対密度・稠度、試料採取方法）と値の読み方、`tables.rs`：Parquet の書き出し
+  - 調査目的・対象、相対密度・稠度、試料採取方法のコードは、版ごとのコード表（地質・土質調査成果電子納品要領の付属資料）でラベルに直す
+  - 土質名からコードを推定することはしない。`soil_code` / `soil_code_legacy` は XML に書かれたコードのまま
 - `params/TKY2JGD.par`：旧日本測地系 → JGD2000 の変換パラメータ（国土地理院。リポジトリには入れていない）。地震補正のパラメータは意図的に置いていない
 - `list_records.py`：検索 API の全ページを取り、今の ID・調査コードの一覧（`records.csv`）と元データの状態（`source_state.json`）を作る
 - `fetch_xmls.py`：一覧にあって手元にない柱状図 XML を取得し、版ごとのディレクトリに置く
 - `rekey_xmls.py`：旧 ID の名前の XML を今の ID に変える（2026-12-04 に実行済み。調査コードで突き合わせ、食い違えば止まる）
-- `extract_bed.py`：borehole-db-maker が取らない項目（調査情報・色調・観察記事・相対密度稠度・試料採取）を XML から取り出す。
-  調査目的・対象、相対密度・稠度、試料採取方法のコードは、版ごとのコード表（地質・土質調査成果電子納品要領の付属資料）でラベルに直す
 - `build.sql` / `build.sh`：パイプライン本体
 - `catalog/`：カタログに載せる手書きの情報
   - `metadata.yaml`、`*/metadata.yaml`：タイトル・説明・提供者・ライセンス
   - `AGENTS.md`、`*/AGENTS.md`：AI 向けの利用ガイド（`${BASE_URL}` は build.sh が置換）
   - `columns.json`：列の説明（`table:columns` に書き込む）
   - `*/README.extra.md`：README に追記する結合のしかたとコード例
-  - 上の2つは共通の [`common/finalize.py`](../common/finalize.py) が portolan の生成物に反映する
-- XML のパースと土質名の解決（表記揺れ → 9桁の岩石・土コード）は
-  [`nusamai-geological`](https://github.com/groovyjovy/borehole_map/tree/main/nusamai-geological)（private）に依存し、`Cargo.toml` でコミットを固定している
+  - 上の2つは共通の [`common/finalize.sh`](../common/finalize.sh) が portolan の生成物に反映する
 
 ## 既知の制約
 
-- 孔口標高の欠落などで XML を解釈できない約800本は含まれない（`data/kunijiban/staging/errors.log`）
+- 要素の重複・欠落で boring-parser が読めない XML（40本）と、経度緯度が読めない XML（12本）は含まれない（`data/kunijiban/staging/errors.log`）。
+  孔口標高が空か数として読めない753本は含め、`ground_level_m` を NULL にしている（`src/bed.rs` の `REQUIRE_GROUND_LEVEL`）
+- Ver 2.10 の一部（約570本）は色調名を仕様と違う要素（`色調_状態`）に書いていて、boring-parser 0.5.0 がこれを読まないため色調が入らない
 - 水位の測定日は `YYYY-MM-DD` / `YYYY/MM/DD` で、1950年〜実行日の範囲のものだけを日付として扱う
 - KuniJiban のレコードは消さずにそのまま載せている。同じボーリングの二重登録（約7,000組）、座標だけが同じ別々のボーリング（約6,000地点）、
   仕様書の記入例とみられるもの（9本）も含む。見分け方はカタログの AGENTS.md に書いた

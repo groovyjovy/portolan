@@ -49,7 +49,7 @@ WHERE total_depth_m >= 50;
 - `mesh3_code`: 3次メッシュ（約1km四方）の8桁コード（文字列）。`lon` / `lat` から計算したもので、XML に書かれたメッシュコードではない。
   1次メッシュは `left(mesh3_code, 4)`、2次メッシュは `left(mesh3_code, 6)`。e-Stat の地域メッシュ統計（`KEY_CODE`）などと空間関数なしで結合できる
 - `source_lon` / `source_lat` / `source_datum_code` / `source_datum`: XML に書かれたままの座標と測地系（tokyo / jgd2000 / jgd2011 / unknown）
-- `ground_level_m`: 孔口標高（m）。不明を表す 9999.99 や -999 は NULL にしてある
+- `ground_level_m`: 孔口標高（m）。不明を表す 9999.99 や -999 は NULL にしてある。孔口標高が空か数として読めない（「不明」「H=66.64」など）ボーリング（約750本）も NULL
 - `total_depth_m`: 総掘進長（m）
 - `boring_angle_deg`: 鉛直下向きが 0°。約3,800本が斜めボーリングで、その場合 深度≠鉛直距離
 - `organization` / `project_name` / `survey_name`: 発注機関・事業名・調査名（原文）

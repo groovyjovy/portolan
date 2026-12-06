@@ -8,10 +8,11 @@ arrow-array = "57.2.0"
 arrow-schema = "57.2.0"
 parquet = "57.2.0"
 
-nusamai-geological = { git = "ssh://git@github.com/groovyjovy/borehole_map.git", rev = "b45bdb849a7efc1ebf9d184617525b00edf5dcf6" }
+# BED XML のパーサ（版ごとの構造体と TKY2JGD 変換）。proj クレート経由でシステムの libproj（PROJ）を使う
+boring-parser = "=0.5.0"
+encoding_rs = "0.8"
 clap = { version = "4.0", features = ["derive"] }
 rayon = "1.8"
-csv = "1.4.0"
 
 [dev-dependencies]
 tempfile = "3.0"

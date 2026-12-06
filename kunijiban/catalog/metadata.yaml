@@ -2,7 +2,7 @@
 
 title: "KuniJiban ボーリング柱状図"
 description: >-
-  国土地盤情報検索サイト KuniJiban のボーリング柱状図（BED XML、約20.2万本）を、
+  国土地盤情報検索サイト KuniJiban のボーリング柱状図（BED XML、約20.3万本）を、
   地点（GeoParquet）と、地層・標準貫入試験・孔内水位・色調・観察記事・相対密度稠度・試料採取（Parquet）の8つの表に変換したもの。
   表どうしは borehole_id で結合する。
 
@@ -27,12 +27,15 @@ keywords: ["borehole", "boring", "geotechnical", "SPT", "N-value", "groundwater"
 
 source_url: "https://www.kunijiban.pwri.go.jp/"
 processing_notes: >-
-  BED XML（Ver 1.10〜4.00）を https://github.com/groovyjovy/portolan の kunijiban で変換。
+  BED XML（Ver 1.10〜4.00）を https://github.com/groovyjovy/portolan の kunijiban で変換。XML は boring-parser（crates.io）の版ごとの構造体で読む。
   座標は旧日本測地系の点のみ TKY2JGD で JGD2000 に変換し、地震による地殻変動の補正（PatchJGD）はかけていない。
-  土質名は表記揺れを9桁の岩石・土コードに解決した soil_code を付与（原文の soil_name も保持）。
+  土質名（soil_name）は原文のままで、コードへの解決（推定）はしていない。soil_code（Ver 3.00 / 4.00 の9桁の岩石・土コード）と
+  soil_code_legacy（Ver 2.xx の5桁の分類コード）は XML に書かれた値のまま。
   調査目的・調査対象・相対密度・相対稠度・試料採取方法のコードは、BED の版ごとのコード表でラベルに直した（コードの原文も保持）。
   技術者の氏名・資格の登録番号・電話番号は含めていない。
 known_issues: >-
-  孔口標高が欠けている等で XML を解釈できなかった約800本は含まれない。
+  XML を解釈できなかった52本（要素の重複・欠落でパーサが読めないもの40本、経度緯度が読めないもの12本）は含まれない。
+  孔口標高が空か数として読めない753本は含み、ground_level_m を NULL にしている。
+  Ver 2.10 の一部（約570本）は色調名を仕様と違う要素（色調_状態）に書いていて、その色調は含まれない。
   標高は通常 T.P. だが、河川・港湾の工事などでは現地の基準面の場合がある。
   KuniJiban は原本との照合をしておらず、位置や値が誤っている場合がある。

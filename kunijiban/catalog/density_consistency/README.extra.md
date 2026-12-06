@@ -11,6 +11,7 @@ FROM read_parquet('${BASE_URL}/layers/layers.parquet') l
 JOIN read_parquet('${BASE_URL}/density_consistency/density_consistency.parquet') d
   ON d.borehole_id = l.borehole_id
  AND d.depth_top_m < l.depth_bottom_m AND d.depth_bottom_m > l.depth_top_m
-WHERE l.soil_category = '砂質土' AND d.relative_density IS NOT NULL
+-- 土質名が「砂」で終わる層（細砂・シルト質砂など）
+WHERE regexp_matches(l.soil_name, '砂$') AND d.relative_density IS NOT NULL
 LIMIT 100;
 ```

@@ -28,4 +28,4 @@ cloudflare/    Cloudflare R2 への公開（setup.sh は初回だけ、deploy.sh
 data/          取得したデータと作ったカタログ（git には入れない）
 ```
 
-BED XML の読み込みは [boring-rs](https://github.com/groovyjovy/boring-rs) に寄せていく予定。
+BED XML は [boring-rs](https://github.com/groovyjovy/boring-rs) の boring-parser（crates.io）で読む。解析と変換は Rust と DuckDB で、Python は元データのダウンロードにだけ使っている。
