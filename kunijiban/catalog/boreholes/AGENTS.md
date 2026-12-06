@@ -8,7 +8,8 @@
 
 - 形式: GeoParquet 2.0（ジオメトリは Parquet の GEOMETRY 型、bbox の covering 列つき）、Point、CRS は EPSG:6668（JGD2011）、zstd 圧縮
 - 行は Hilbert 曲線の順に並び、row group（3万行）ごとに `geometry_bbox` の min/max 統計がある
-- `geometry_bbox.xmin/ymin`（点なので xmax/ymax と同じ値）で範囲を指定すると、該当する row group だけを読む
+- `geometry_bbox.xmin/ymin` で範囲を指定すると、該当する row group だけを読む。bbox は float で、点を必ず含むように外側へ丸めてあるので、点でも xmin と xmax は float の最小単位ほどずれることがある
+- 地図に表示するための `boreholes.pmtiles`（ベクタータイル、ズーム0〜11）も置いている。持っている列は borehole_id・borehole_name・survey_name・survey_year・total_depth_m・ground_level_m だけで、低いズームでは点が間引かれるので、分析には使わず GeoParquet を使うこと
 
 ## よく使う絞り込み
 

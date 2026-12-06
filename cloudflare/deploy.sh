@@ -42,6 +42,7 @@ content_type() {
     *.json) echo "application/json" ;;
     *.md) echo "text/markdown; charset=utf-8" ;;
     *.jpg) echo "image/jpeg" ;;
+    *.pmtiles) echo "application/vnd.pmtiles" ;;
     *) echo "application/octet-stream" ;;
   esac
 }

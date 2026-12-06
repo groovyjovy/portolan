@@ -81,6 +81,18 @@ for c in "${COLLECTIONS[@]}"; do
 done
 
 (cd "$CATALOG" && for c in "${COLLECTIONS[@]}"; do portolan add "$c/$c.parquet" > /dev/null; done)
+
+# 地図に表示するための PMTiles（boreholes だけ。portolan-cli が tippecanoe で作り、リンク・アセット・スタイルを登録する）。
+# スタイルは手書きのものを先に置いておくと、portolan はそれを使い、上書きしない
+mkdir -p "$CATALOG/boreholes/styles"
+cp "$HERE/catalog/boreholes/styles/default.json" "$CATALOG/boreholes/styles/"
+(cd "$CATALOG" && {
+  portolan config set pmtiles.layer boreholes --collection boreholes
+  portolan config set pmtiles.include_cols borehole_id,borehole_name,survey_name,survey_year,total_depth_m,ground_level_m --collection boreholes
+  portolan config set pmtiles.attribution '<a href="https://www.kunijiban.pwri.go.jp/">国土地盤情報検索サイト KuniJiban</a> の地盤情報を加工して作成' --collection boreholes
+  portolan add boreholes/boreholes.parquet --pmtiles
+} > "$OUT/build/pmtiles.log" 2>&1)
+
 "$ROOT/common/finalize.sh" columns "$CATALOG" "$HERE/catalog/columns.json"
 (cd "$CATALOG" && portolan readme > /dev/null)
 "$ROOT/common/finalize.sh" readme "$CATALOG" "$HERE/catalog" "$BASE_URL"

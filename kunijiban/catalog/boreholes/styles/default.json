@@ -1,0 +1,26 @@
+{
+  "version": 8,
+  "name": "ボーリング地点",
+  "sources": {
+    "data": {
+      "type": "vector",
+      "url": "pmtiles://../boreholes.pmtiles",
+      "attribution": "<a href=\"https://www.kunijiban.pwri.go.jp/\">国土地盤情報検索サイト KuniJiban</a> の地盤情報を加工して作成"
+    }
+  },
+  "layers": [
+    {
+      "id": "boreholes-circle",
+      "type": "circle",
+      "source": "data",
+      "source-layer": "boreholes",
+      "paint": {
+        "circle-color": "#1f5f8b",
+        "circle-opacity": 0.85,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 1.5, 8, 2.5, 12, 4, 16, 6],
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, 0, 12, 1]
+      }
+    }
+  ]
+}

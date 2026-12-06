@@ -18,7 +18,7 @@ AI や DuckDB から扱いやすい [Portolan](https://github.com/portolan-sdi/p
 ```
 data/kunijiban/catalog/
 ├── catalog.json, AGENTS.md, README.md
-├── boreholes/            GeoParquet 2.0  地点と調査の情報（約20.3万本）
+├── boreholes/            GeoParquet 2.0  地点と調査の情報（約20.3万本）。地図表示用の PMTiles とスタイルも置く
 ├── layers/               Parquet         地層区分（約164万層）
 ├── spt/                  Parquet         標準貫入試験・N値（約285万回）
 ├── water_levels/         Parquet         孔内水位（約46万回）
@@ -54,7 +54,7 @@ BED XML（ver_*/）
 
 ## 実行方法
 
-DuckDB・uv・Rust・PROJ が必要。PROJ は、XML のパーサ（boring-parser）が座標変換のために proj クレート経由でシステムの libproj を使う
+DuckDB・uv・Rust・PROJ・tippecanoe が必要（tippecanoe は地図表示用の PMTiles を作るのに使う）。PROJ は、XML のパーサ（boring-parser）が座標変換のために proj クレート経由でシステムの libproj を使う
 （macOS なら `brew install proj`。`pkg-config --modversion proj` で確かめられる）。
 
 旧日本測地系の変換パラメータ `params/TKY2JGD.par` はリポジトリに入れていない。
